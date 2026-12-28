@@ -81,6 +81,14 @@ input[type=range] { accent-color: var(--glow); height: 18px; }
 .modes button:hover { color: var(--ink); }
 .modes button[aria-pressed=true] { background: var(--glow); border-color: transparent; color: #fff; }
 .spacer { flex: 1; min-width: 4px; }
+.style-pick { display: flex; align-items: center; gap: 8px; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-dim); min-width: 0; }
+.style-pick select { width: 210px; max-width: 46vw; height: 30px; border-radius: 999px; padding: 0 30px 0 14px; font: 600 13px var(--font-ui); text-transform: none; letter-spacing: 0; color: var(--ink);
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23a7949f' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; appearance: none; border: 1px solid var(--line); cursor: pointer; }
+.style-pick select:hover { border-color: var(--glow); }
+.style-pick select optgroup { color: var(--ink-dim); background: var(--panel-solid); font-style: normal; }
+.style-pick select option { color: var(--ink); background: var(--panel-solid); }
+.mix { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-dim); cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) { .mix span { display: none; } .style-pick > span { display: none; } }
 .src-tag { font: 11px var(--font-mono); color: var(--ink-dim); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .src-tag b { color: var(--glow); font-weight: 600; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
@@ -222,7 +230,13 @@ kbd { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 3p
     <button class="chip" id="spDevice" title="Choose where Spotify plays">No device</button>
     <button class="chip" id="spUp">Up next</button>
   </div>
-  <div class="modes" id="modes" role="group" aria-label="View"></div>
+  <div class="dock-row stylebar">
+    <button class="round sm" id="stPrev" aria-label="Previous style" title="Previous style ( , )"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button>
+    <label class="style-pick"><span>Style</span><select id="styleSel" aria-label="Lyric style"></select></label>
+    <button class="round sm" id="stNext" aria-label="Next style" title="Next style ( . )"><svg viewBox="0 0 24 24"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z"/></svg></button>
+    <span class="spacer"></span>
+    <label class="mix" title="Pick a different style for every song"><input type="checkbox" id="styleMix"><span>New style each song</span></label>
+  </div>
   <input type="file" id="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus,.lrc,.txt,image/*" multiple hidden>
 </div>
 
@@ -395,6 +409,7 @@ kbd { display: inline-block; min-width: 18px; padding: 1px 5px; margin-right: 3p
 <div id="updBanner" class="upd" hidden><span id="updText"></span><button class="chip primary" id="updNow">Update now</button><button class="chip" id="updLater">Later</button></div>
 <audio id="audio" preload="auto"></audio>
 
+<script src="styles.js"></script>
 <script src="renderer.js"></script>
 
 </body></html>

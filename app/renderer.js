@@ -5,9 +5,20 @@
 
   // ---------- settings ----------
   const COLORS = ['#ff2d8a', '#ff4d3d', '#ffb02e', '#3dffb0', '#2ec8ff', '#8a5bff', '#ffffff'];
-  const MODES = [['player', 'Player'], ['constellation', 'Constellation'], ['lyrics', 'Lyrics'], ['strip', 'Strip'], ['fisheye', 'Fisheye'],
+  const BASE_MODES = [['player', 'Player'], ['lyrics', 'Lyrics'], ['constellation', 'Constellation'], ['strip', 'Strip'], ['fisheye', 'Fisheye'],
     ['code', 'Codestyle'], ['branches', 'Branches'], ['web', 'Web'], ['spectrum', 'Spectrum']];
-  const defaults = { mode: 'constellation', color: '#ff2d8a', autoColor: true, font: 'Figtree', edgeOn: true, notchOn: true, intensity: 70, react: 65, dustOn: true, tagOn: true, wsize: 100, sysAudio: true };
+  // The extra styles live in styles.js. They read the song and helpers through this object, only while drawing.
+  const STYLE_ENV = {
+    get ctx() { return ctx; }, get W() { return W; }, get H() { return H; },
+    track: () => track, lyrVer: () => lyrVer, art: () => $('art'),
+    lineIndexAt: t => lineIndexAt(t), visCount: (l, t) => visCount(l, t), lineFade: (l, t) => lineFade(l, t),
+    rng: s => rng(s), hexA: (h, a) => hexA(h, a), glowColor: () => glowColor(), FF: () => FF(), MONO: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+    fsScale: () => fsScale(), stageH: () => stageH(), midY: () => midY(), star: (x, y, r, c, g) => star(x, y, r, c, g), noLyrics: () => noLyrics()
+  };
+  const EXTRA = window.AfterglowStyles ? window.AfterglowStyles(STYLE_ENV) : { list: [], draw: {} };
+  const MODES = BASE_MODES.concat(EXTRA.list);
+  const CANVAS_STYLES = MODES.map(m => m[0]).filter(id => id !== 'player' && id !== 'lyrics');
+  const defaults = { mode: 'constellation', color: '#ff2d8a', autoColor: true, font: 'Figtree', edgeOn: true, notchOn: true, intensity: 70, react: 65, dustOn: true, tagOn: true, wsize: 100, sysAudio: true, styleMix: false };
   let S = { ...defaults };
   try { Object.assign(S, JSON.parse(localStorage.getItem('afterglow') || '{}')); } catch (e) {}
   if (!MODES.some(m => m[0] === S.mode)) S.mode = 'constellation';
@@ -501,16 +512,40 @@
 
   // ---------- DOM views ----------
   let mode = S.mode;
+  // Styles are picked from a dropdown, grouped; the arrows (or , and .) step through them.
   function renderModes() {
-    const box = $('modes'); box.innerHTML = '';
-    MODES.forEach(([id, name], i) => { const b = document.createElement('button'); b.textContent = name; b.dataset.mode = id; b.title = `${name} (${i + 1})`; b.onclick = () => setMode(id); box.appendChild(b); });
+    const sel = $('styleSel'); sel.innerHTML = '';
+    const groups = [['Basics', BASE_MODES.slice(0, 2)], ['Classic', BASE_MODES.slice(2)], ['New', EXTRA.list]];
+    for (const [label, items] of groups) {
+      if (!items.length) continue;
+      const og = document.createElement('optgroup'); og.label = label;
+      items.forEach(([id, name]) => { const o = document.createElement('option'); o.value = id; o.textContent = name; og.appendChild(o); });
+      sel.appendChild(og);
+    }
+    sel.onchange = () => setMode(sel.value);
   }
   function setMode(m) {
+    if (!MODES.some(x => x[0] === m)) m = 'constellation';
     mode = S.mode = m; save();
-    document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    $('styleSel').value = m;
     $('player').hidden = m !== 'player'; $('karaoke').hidden = m !== 'lyrics'; lastKLine = lastMini = -2;
-    const btn = document.querySelector(`#modes button[data-mode="${m}"]`);
-    if (btn) { const box = $('modes'); const l = btn.offsetLeft - box.offsetLeft; if (l < box.scrollLeft || l + btn.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = l - 20; }
+  }
+  function stepMode(d) {
+    const ids = MODES.map(x => x[0]); const i = ids.indexOf(mode);
+    setMode(ids[(i + d + ids.length) % ids.length]);
+    toast(MODES.find(x => x[0] === mode)[1]);
+  }
+  $('stPrev').onclick = () => stepMode(-1);
+  $('stNext').onclick = () => stepMode(1);
+  $('styleMix').checked = !!S.styleMix;
+  $('styleMix').onchange = () => { S.styleMix = $('styleMix').checked; save(); if (S.styleMix) toast('A new style for every song'); };
+  let mixTitle = null;
+  function mixStyles() {
+    if (!S.styleMix || source === 'demo') { mixTitle = track.title; return; }
+    if (track.title === mixTitle) return;
+    mixTitle = track.title;
+    const pool = CANVAS_STYLES.filter(id => id !== mode);
+    setMode(pool[Math.floor(Math.random() * pool.length)]);
   }
   let lastKLine = -2;
   function updateKaraoke(t) {
@@ -535,6 +570,7 @@
   // ---------- main loop ----------
   function frame(ms) {
     const t = now(); const time = ms / 1000; const lv = readLevel(t, time); lastLv = lv; lastFrameAt = performance.now();
+    mixStyles();
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#050307'; ctx.fillRect(0, 0, W, H);
     const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
@@ -549,9 +585,10 @@
         case 'branches': drawBranches(t, lv); break;
         case 'web': drawWeb(t, lv, time); break;
         case 'spectrum': drawSpectrum(t, lv); break;
+        default: { const f = EXTRA.draw[mode]; if (f) f(t, lv, time); }
       }
     } catch (e) { console.error(e); }
-    if (!['player', 'lyrics', 'code'].includes(mode)) drawSongTag();
+    if (!['player', 'lyrics', 'code', 'cinema'].includes(mode)) drawSongTag();
     drawEdge(lv, time);
     if (mode === 'lyrics') updateKaraoke(t);
     if (mode === 'player') updateMini(t);
@@ -1143,6 +1180,8 @@
     else if (e.key === 'ArrowRight') seekTo(now() + 5);
     else if (e.key === '[') nudge(-0.5);
     else if (e.key === ']') nudge(0.5);
+    else if (e.key === ',') stepMode(-1);
+    else if (e.key === '.') stepMode(1);
     else if (e.key === 'n') next();
     else if (e.key === 'p') prev();
     else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey) saveCard();

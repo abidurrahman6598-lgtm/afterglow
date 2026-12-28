@@ -16,7 +16,7 @@ Afterglow updates itself when a new version is out.
 You need Spotify Premium.
 
 ## What it does
-- Synced lyrics in nine views, with a neon glow that follows the music
+- Synced lyrics in 29 styles, with a neon glow that follows the music
 - Glow around your whole screen, and a floating lyrics bar
 - Skip, pause, seek, volume, shuffle, repeat and like, straight from the app
 - Tap-to-time lyrics, lyric cards, tray icon, hotkeys, Discord status
