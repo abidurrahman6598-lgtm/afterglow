@@ -4,7 +4,9 @@ Unicode true
 SetCompressor /SOLID lzma
 
 !define APP "Afterglow"
-!define VERSION "1.2.0"
+!ifndef VERSION
+  !define VERSION "1.2.0"
+!endif
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 !ifndef SRC
   !define SRC "..\dist\Afterglow"
@@ -16,7 +18,7 @@ InstallDir "$LOCALAPPDATA\Programs\${APP}"
 InstallDirRegKey HKCU "Software\${APP}" "InstallDir"
 RequestExecutionLevel user
 BrandingText "${APP} ${VERSION}"
-VIProductVersion "1.2.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} installer"
 VIAddVersionKey "FileVersion" "${VERSION}"

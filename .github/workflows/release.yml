@@ -1,0 +1,57 @@
+# Builds Afterglow-Setup.exe and publishes it as a GitHub release whenever the version in
+# package.json changes on main. The app checks these releases to update itself.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'false'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install the installer maker
+        if: steps.check.outputs.exists == 'false'
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: Build
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          npm ci
+          ./tools/build-win.sh
+
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          gh release create "v$V" dist-installer/Afterglow-Setup.exe \
+            --title "Afterglow $V" --notes-file RELEASE_NOTES.md --target "$GITHUB_SHA"
