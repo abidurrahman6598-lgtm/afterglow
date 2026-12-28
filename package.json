@@ -1,0 +1,70 @@
+{
+  "name": "afterglow",
+  "version": "1.2.0",
+  "description": "A neon music visualizer that shows synced lyrics for what you play on Spotify.",
+  "main": "out/main.js",
+  "scripts": {
+    "start": "npm run bundle && electron .",
+    "bundle": "esbuild main.js --bundle --platform=node --target=node20 --external:electron --outfile=out/main.js"
+  },
+  "keywords": [],
+  "author": "Abid",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.2"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.2.0"
+  },
+  "productName": "Afterglow",
+  "build": {
+    "appId": "app.afterglow.visualizer",
+    "productName": "Afterglow",
+    "copyright": "Afterglow",
+    "directories": {
+      "output": "dist-installer",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "app/**",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Afterglow",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "artifactName": "Afterglow-Setup-${version}.${ext}"
+    }
+  },
+  "afterglow": {
+    "updateRepo": "abidurrahman6598-lgtm/afterglow"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abidurrahman6598-lgtm/afterglow"
+  }
+}
